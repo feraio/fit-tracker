@@ -484,6 +484,13 @@
   .bar{height:3px;background:var(--line2)}
   .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s ease}
 
+  /* Seletor de semana repetido no card: mais baixo que a faixa do topo. */
+  .sem-card{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    padding:8px 14px;border-bottom:1px solid var(--line2);
+  }
+  .sem-card .sem{padding:5px 9px;font-size:10px}
+
   /* Regra que vale para o treino inteiro, lida antes do primeiro exercício. */
   .t-nota{
     margin:0;
@@ -2271,16 +2278,22 @@ function blocoAtual(plano){
   return plano.semanas[0];
 }
 
-function renderSemanas(plano){
-  var faixa = document.getElementById('semanas');
-  if (!plano.semanas){ faixa.innerHTML = ''; return; }
+/* Os botões de semana, usados pela faixa do topo e por uma cópia no cabeçalho
+   de cada card (`.sem-card`). O clique é um só, delegado por `data-semana`. */
+function semanasHtml(plano){
   var atual = blocoAtual(plano);
   var html = '<span class="sem-label">Semana</span>';
   plano.semanas.forEach(function(b){
     html += '<button class="sem" type="button" aria-pressed="' + (b.id === atual.id) + '" ' +
             'data-semana="' + b.id + '">' + b.rot + '</button>';
   });
-  faixa.innerHTML = html;
+  return html;
+}
+
+function renderSemanas(plano){
+  var faixa = document.getElementById('semanas');
+  if (!plano.semanas){ faixa.innerHTML = ''; return; }
+  faixa.innerHTML = semanasHtml(plano);
 }
 
 /* ---------- Prescrição de repetição ----------
@@ -2965,6 +2978,9 @@ function render(){
         '<div class="t-prog"><b data-prog="' + t.id + '">0/' + soma + '</b><small>séries</small></div>' +
       '</div>' +
       '<div class="bar"><i data-bar="' + t.id + '"></i></div>' +
+      /* Cópia do seletor de semana, para trocar sem voltar ao topo quando o
+         card visto é o de baixo (pedido do Felipe, dezembro de 2026). */
+      (plano.semanas ? '<div class="sem-card">' + semanasHtml(plano) + '</div>' : '') +
       /* Regra do treino inteiro, e não do primeiro exercício: fica acima da
          lista, que é onde ela é lida, em vez de pendurada num exercício que
          não tem nada de especial. */

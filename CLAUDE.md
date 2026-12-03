@@ -87,6 +87,10 @@ abaixo).
   aparelho: é em que ponto do ciclo a pessoa está, e isso é o mesmo no celular e no tablet.
   Fora as chaves de controle da própria sincronização (`fittracker.sync.*`), a única que não
   sincroniza continua sendo `fittracker.plano.v1`, a aba.
+- **O seletor de semana também aparece dentro de cada card** (`.sem-card`, desde dezembro de 2026),
+  a pedido do Felipe: com o treino B na tela, o seletor do topo ficava fora de vista. É o mesmo
+  `semanasHtml()` da faixa do topo e o mesmo `data-semana` no clique delegado; trocar num lugar
+  repinta o outro no `render()`. Custa uma linha por card, aceita para não rolar até o topo.
 - **A variação por semana é prescrição escrita, não regra aplicada por cima.** Cada bloco lista
   os exercícios por extenso, inclusive os repetidos. Derivar a semana 2 da semana 1 pouparia
   linhas e esconderia a troca do Tríceps Corda pelo Tríceps na Polia, que é justamente o tipo de
