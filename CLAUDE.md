@@ -82,11 +82,16 @@ abaixo).
   exercícios e o próprio número de séries: a semana 1 e a 2 têm 3, as semanas 3 e 4 têm 4 e
   ganham exercícios novos. `blocoAtual()` resolve qual vale, e `render()` desenha o bloco.
   Plano sem `semanas[]` (PPL, Bike) segue lendo `plano.treinos` (ou `plano.sessao`) direto:
-  `render()` esconde a faixa (`#semanas`) neles e `renderSemanas()` a esvazia.
+  `render()` não desenha o seletor de semana neles (só entra no card quando há `semanas[]`).
 - **A semana escolhida (`fittracker.ab.v2.semana`) SINCRONIZA.** Não é preferência de
   aparelho: é em que ponto do ciclo a pessoa está, e isso é o mesmo no celular e no tablet.
   Fora as chaves de controle da própria sincronização (`fittracker.sync.*`), a única que não
   sincroniza continua sendo `fittracker.plano.v1`, a aba.
+- **O seletor de semana vive só dentro de cada card** (`.sem-card`), a pedido do Felipe. Houve
+  uma faixa global no topo (`#semanas`, `renderSemanas()`); ela coexistiu com a do card por um
+  tempo e saiu em dezembro de 2026, porque com o treino na tela o seletor do topo ficava fora de
+  vista e repetido. É `semanasHtml()` com `data-semana` no clique delegado; trocar de semana em
+  um card repinta todos no `render()`, então A e B andam juntos.
 - **A variação por semana é prescrição escrita, não regra aplicada por cima.** Cada bloco lista
   os exercícios por extenso, inclusive os repetidos. Derivar a semana 2 da semana 1 pouparia
   linhas e esconderia a troca do Tríceps Corda pelo Tríceps na Polia, que é justamente o tipo de

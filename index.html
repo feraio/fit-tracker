@@ -400,16 +400,10 @@
   }
   .hist-obs{color:var(--ink2);white-space:pre-wrap}
 
-  /* ---------- Faixa de semana do ciclo ----------
+  /* ---------- Seletor de semana do ciclo ----------
      Mesma linguagem visual que a faixa de fase tinha: a fase morreu porque a
      escolha era falsa, e esta não é. Aqui cada posição desenha exercícios e
-     séries diferentes. `display:flex` ganha do `[hidden]` do navegador, e a
-     faixa precisa sumir inteira nos planos de uma prescrição só. */
-  .semanas{
-    display:flex;align-items:center;gap:6px;
-    margin:0 0 20px;flex-wrap:wrap;
-  }
-  .semanas[hidden]{display:none}
+     séries diferentes. Vive só dentro de cada card (`.sem-card`). */
   .sem-label{
     font-family:var(--mono);font-size:10px;letter-spacing:.14em;
     text-transform:uppercase;color:var(--ink3);margin-right:4px;
@@ -483,6 +477,13 @@
   .t-prog small{display:block;font-family:var(--mono);font-size:10px;color:var(--ink3)}
   .bar{height:3px;background:var(--line2)}
   .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s ease}
+
+  /* Seletor de semana do card, mais compacto que o botão base `.sem`. */
+  .sem-card{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    padding:8px 14px;border-bottom:1px solid var(--line2);
+  }
+  .sem-card .sem{padding:5px 9px;font-size:10px}
 
   /* Regra que vale para o treino inteiro, lida antes do primeiro exercício. */
   .t-nota{
@@ -1092,8 +1093,6 @@
     <h2 id="secTitulo">Treinamento</h2>
     <a class="sec-link" id="linkHistorico" href="#historico" hidden>Histórico</a>
   </div>
-  <!-- Fora de #treinos: render() reescreve #treinos inteiro. -->
-  <div class="semanas" id="semanas" hidden></div>
   <div id="treinos" role="tabpanel" tabindex="-1"></div>
 </section>
 
@@ -2271,16 +2270,16 @@ function blocoAtual(plano){
   return plano.semanas[0];
 }
 
-function renderSemanas(plano){
-  var faixa = document.getElementById('semanas');
-  if (!plano.semanas){ faixa.innerHTML = ''; return; }
+/* Os botões de semana, no cabeçalho de cada card (`.sem-card`). O clique é um
+   só, delegado por `data-semana`. */
+function semanasHtml(plano){
   var atual = blocoAtual(plano);
   var html = '<span class="sem-label">Semana</span>';
   plano.semanas.forEach(function(b){
     html += '<button class="sem" type="button" aria-pressed="' + (b.id === atual.id) + '" ' +
             'data-semana="' + b.id + '">' + b.rot + '</button>';
   });
-  faixa.innerHTML = html;
+  return html;
 }
 
 /* ---------- Prescrição de repetição ----------
@@ -2942,14 +2941,12 @@ function render(){
      a registrar, então ela entra aqui como os outros. */
   if (vista.nome !== 'treinos' && !plano.key) vista = {nome:'treinos'};
 
-  document.getElementById('semanas').hidden = vista.nome !== 'treinos' || !plano.semanas;
   document.getElementById('secNutri').hidden = vista.nome !== 'treinos';
 
   pintarLinkHistorico();
   if (vista.nome === 'lista'){ renderHistorico(plano); return; }
   if (vista.nome === 'sessao'){ renderSessao(plano, vista.id); return; }
 
-  renderSemanas(plano);
   if (plano.leitura){ renderLeitura(plano); return; }
   var bloco = blocoAtual(plano);
   var html = '';
@@ -2965,6 +2962,9 @@ function render(){
         '<div class="t-prog"><b data-prog="' + t.id + '">0/' + soma + '</b><small>séries</small></div>' +
       '</div>' +
       '<div class="bar"><i data-bar="' + t.id + '"></i></div>' +
+      /* Cópia do seletor de semana, para trocar sem voltar ao topo quando o
+         card visto é o de baixo (pedido do Felipe, dezembro de 2026). */
+      (plano.semanas ? '<div class="sem-card">' + semanasHtml(plano) + '</div>' : '') +
       /* Regra do treino inteiro, e não do primeiro exercício: fica acima da
          lista, que é onde ela é lida, em vez de pendurada num exercício que
          não tem nada de especial. */
