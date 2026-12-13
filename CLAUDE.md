@@ -512,6 +512,35 @@ mesmo no teclado.
 - Só a ordem arrastada, sem série, carga ou nota, não vira sessão no Finalizar.
 - Não existe a ordem no plano da bike (sem exercício) e o card da bike não tem alça.
 
+### Exercícios extras da sessão (+ Exercício)
+
+Desde dezembro de 2026, a pedido do Felipe: fazer junto o que faltou de outro treino (os do A
+dentro do B) e registrar uma substituição (flexão no lugar do supino) sem misturar com o histórico
+do exercício prescrito. Um botão `+ Exercício` no fim de cada card abre `#extraBox` (`<dialog>` fora
+de `#treinos`, sem `<form>`, tratado no listener de clique principal) com dois caminhos.
+
+- **A lista mora em `<key>atual.<treino>.extras`** (JSON: `id`, e `org`, `n`, `s`, `r`, `sub`
+  conforme o caminho). O Finalizar a leva ao log por varredura de prefixo, como a ordem, e o
+  histórico e o Copiar a leem (`extrasDaSessao()`). A sessão continua sendo do treino do card:
+  um extra do A feito no B é uma sessão B, decisão do Felipe (sem sessão parcial do A).
+- **"Do plano"**: exercício de outro treino do mesmo bloco, com bolinhas, aquecimento e chips.
+  Guarda só `id` e `org` (treino de origem). `org` faz `chaveKg()` e `chaveEq()` lerem
+  `kg.<org>.<id>`, então a carga é a mesma do treino de origem e não nasce chave nova. O objeto
+  vem do bloco atual (`exDoCard()`); se a semana trocar e o exercício sair do bloco, ele some da
+  tela, e as chaves de série continuam na sessão.
+- **"Outro"**: exercício livre (nome, séries, repetições opcionais), id `x<base36>`, só desta
+  sessão. Sem vídeo e sem seta. A carga vai para o log no Finalizar e a chave `kg.` é apagada na
+  hora, para não ficar órfã sincronizando. Repetição vazia vira marcador, como a prancha.
+- **`sub` é só rótulo ("no lugar de X")**, escolhido num select opcional. Não marca o exercício
+  substituído como pulado: sem série ele já aparece como não feito.
+- **Extra nunca ganha seta de sugestão**, e a sessão B com exercício do A não entra na conta do
+  A (`meta.treino` é B). Decisão de segurança, a rever com o Felipe se ele quiser que conte.
+- **`finalizar()` lê `exDoCard()` antes da varredura**, porque a varredura move a lista de extras
+  para o log e depois disso o card já não os conhece. Só a lista de extras, sem série, carga ou
+  nota, não vira sessão.
+- Extra marcado com série pede confirmação para remover; sem série, remove direto.
+- [Não verificado] no Safari do iPhone: o teste foi só no Chromium.
+
 ### Sugestão de carga (a seta ao lado do KG)
 
 Desde novembro de 2026, a pedido do Felipe: seta verde quando a sugestão é subir a carga,
