@@ -2437,6 +2437,20 @@ function aqQtd(plano, e){
   return e.semKg ? 0 : 1;
 }
 /* Quantas séries leves a sessão registrou para o exercício (0, 1 ou 2). */
+/* Rótulos das séries leves feitas, para o histórico e o Copiar. No Sup/Inf, em
+   exercício com duas, AQL (1ª, leve) e AQM (2ª, média), como na tela; com uma,
+   só "aq". Nos outros planos fica o de sempre ("aq", ou "aq ×2"). */
+function aqRotulos(plano, ses, eid){
+  var c = ses.campos, a1 = c[eid + '.aq'] !== undefined, a2 = c[eid + '.aq2'] !== undefined;
+  if (!a1 && !a2) return [];
+  if (plano.aqPorEx){
+    var e = exDaSessao(plano, ses, eid);
+    if (e ? aqQtd(plano, e) > 1 : a2) return (a1 ? ['AQL'] : []).concat(a2 ? ['AQM'] : []);
+    return ['aq'];
+  }
+  var n = (a1 ? 1 : 0) + (a2 ? 1 : 0);
+  return [n > 1 ? 'aq ×' + n : 'aq'];
+}
 function aqFeitas(campos, eid){
   return (campos[eid + '.aq'] !== undefined ? 1 : 0) + (campos[eid + '.aq2'] !== undefined ? 1 : 0);
 }
@@ -2807,7 +2821,7 @@ function renderSessao(plano, id){
         '<span class="ex-presc">' + (kg !== undefined && kg !== '' ? esc(kg) + ' kg' : '—') + '</span>' +
       '</div>' +
       (reps.length || aqFeito ? '<div class="hist-reps">' +
-        (aqFeito ? '<span class="hist-rep aq-rep">aq' + (aqFeito > 1 ? ' ×' + aqFeito : '') + '</span>' : '') +
+        aqRotulos(plano, ses, eid).map(function(r){ return '<span class="hist-rep aq-rep">' + r + '</span>'; }).join('') +
         reps.map(function(r, k){
           return '<span class="hist-rep"><small>' + (k + 1) + '</small>' + esc(r) + '</span>';
         }).join('') + '</div>' : '') +
@@ -2928,7 +2942,10 @@ function textoDaSessao(plano, ses){
     if (kg !== undefined && kg !== '') partes.push(kg + ' kg');
     /* Exercício sem repetição contável (prancha, cardio) guarda '1' em cada
        série marcada: listar "1/1/1" seria ruído. Conta quantas foram. */
-    if (aqFeito) partes.push(aqFeito > 1 ? 'aquec. ×' + aqFeito : 'aquec.');
+    if (aqFeito){
+      var rots = aqRotulos(plano, ses, eid);
+      partes.push(rots.length && /^AQ[LM]$/.test(rots[0]) ? 'aquec. ' + rots.join('+') : 'aquec.');
+    }
     if (reps.length) partes.push(e && metaDe(e, 1) === '' ? plural(reps.length, 'série', 'séries') : reps.join('/'));
     linhas.push(partes.join(' · '));
   });

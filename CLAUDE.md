@@ -222,7 +222,7 @@ sem fase. A aba padrão continua `ab`; o Sup/Inf só abre quando escolhido.
 - **`aqPorEx`: aquecimento só onde o exercício traz `aq` (1 ou 2 séries leves).** A bolinha
   `.aq` deixa de ser uma por exercício com carga. A 2ª série leve grava em `.aq2` (a 1ª segue em
   `.aq`). Na tela, quando são duas, os rótulos são AQL (leve, 1ª) e AQM (média, 2ª), a pedido
-  do Felipe; o histórico e o Copiar ainda dizem "aq ×2", e `seriesDaSessao()` ignora `.aq` e `.aq2`. A nota fixa do topo do card foi removida
+  do Felipe; o histórico e o Copiar seguem (`aqRotulos()`), e nos outros planos continuam "aq" e "aq ×2", e `seriesDaSessao()` ignora `.aq` e `.aq2`. A nota fixa do topo do card foi removida
   a pedido do Felipe (`notaTreino:''` desliga; as regras das séries leves e os 5 min de bike ou
   esteira estão só na prescrição dele, não na tela). Com `aq:1` não há como saber, na tela, se
   a série leve é a de carga bem baixa ou a intermediária: a confirmar com o Felipe.
