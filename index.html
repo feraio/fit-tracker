@@ -3249,13 +3249,13 @@ function render(){
       var nAq = aqQtd(plano, e), aqs = '';
       for (var q = 1; q <= nAq; q++){
         var ka = chaveAquec(plano, t, e, q);
-        /* Com duas séries leves cada uma diz qual é; com uma, só "aq". No
-           Sup/Inf o aria-label traz a carga e as reps de cada série leve. */
+        /* Com duas séries leves cada uma diz qual é (no Sup/Inf, AQL leve e AQM
+           médio); com uma, só "aq". O aria-label traz a carga e as reps. */
         var dica = !plano.aqPorEx || nAq < 2 ? '' :
           q === 1 ? ', carga bem baixa, 12 repetições fáceis' : ', carga intermediária, 6 repetições';
         aqs += '<button class="aq" type="button" aria-pressed="' + (store.get(ka) !== null) + '" ' +
-               'aria-label="Aquecimento' + (nAq > 1 ? ' ' + q : '') + ' de ' + e.n + dica + '" ' +
-               'data-k="' + esc(ka) + '">aq' + (nAq > 1 ? q : '') + '</button>';
+               'aria-label="Aquecimento' + (nAq > 1 ? (plano.aqPorEx ? (q === 1 ? ' leve' : ' médio') : ' ' + q) : '') + ' de ' + e.n + dica + '" ' +
+               'data-k="' + esc(ka) + '">' + (nAq > 1 ? (plano.aqPorEx ? (q === 1 ? 'AQL' : 'AQM') : 'aq' + q) : 'aq') + '</button>';
       }
       chips = aqs + chips;
       var kgKey = chaveKg(plano, t, e);
