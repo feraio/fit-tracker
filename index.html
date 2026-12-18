@@ -415,6 +415,31 @@
   }
   .sem[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 
+  /* ---------- Faixa de dia (planos em rotação) ----------
+     Só o Sup/Inf (`rotacao:1`). Quatro botões, um por treino, e o que diz qual
+     fazer agora: "próximo" (contorno e texto no --accent do treino) e "último"
+     (o que foi finalizado por último). O --accent é reassociado por classe
+     porque a faixa vive fora dos cards. */
+  .dias{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+  .dia{
+    --accent:var(--ink3);
+    font-family:var(--mono);background:var(--card);color:var(--ink2);
+    border:1px solid var(--line);border-radius:var(--r);
+    padding:8px 2px 7px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;
+  }
+  .dia.a{--accent:var(--red25)}
+  .dia.b{--accent:var(--blue20)}
+  .dia b{font-size:20px;font-weight:600;line-height:1.1;color:var(--ink)}
+  .dia .dia-nome{font-size:10px;letter-spacing:.04em;white-space:nowrap}
+  .dia .dia-tag{font-size:9px;letter-spacing:.08em;text-transform:uppercase;min-height:12px;color:var(--ink3)}
+  .dia.prox{border:2px solid var(--accent);padding:7px 1px 6px}
+  .dia.prox .dia-tag{color:var(--accent);font-weight:700}
+  .dia[aria-pressed="true"]{background:var(--ink);border-color:var(--ink)}
+  .dia[aria-pressed="true"] b,.dia[aria-pressed="true"] .dia-nome,
+  .dia[aria-pressed="true"] .dia-tag{color:#fff}
+  .dia:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
   /* ---------- Cartão de treino ---------- */
   .treino{
     background:var(--card);
@@ -1682,6 +1707,7 @@ var planos = [
     aba:'Sup/Inf',
     key:KEY_SI,
     aqPorEx:1,
+    rotacao:1,
     regraCarga:'folga',
     clsPorTreino:1,
     doc:'Central de Comando · Ciclo Sup/Inf',
@@ -1691,7 +1717,7 @@ var planos = [
     notaTreino:'Antes do primeiro exercício, 5 min de bike ou esteira em ritmo leve. Séries leves (aq) só onde marcadas, fora das 3 séries: a primeira com carga bem baixa e 12 reps fáceis, a segunda com carga intermediária e 6 reps.',
     treinos:[
       {
-        id:'1', cls:'a', nome:'Superiores A', sub:'Peito, costas, ombros e braços',
+        id:'1', cls:'a', curto:'Sup A', nome:'Superiores A', sub:'Peito, costas, ombros e braços',
         ex:[
           {id:'supino-reto', n:'Supino Reto', eq:['halter'], aq:2, s:3, r:'10-12'},
           {id:'puxada-frontal', n:'Puxada Frontal Aberta', aq:1, s:3, r:'10-12'},
@@ -1705,7 +1731,7 @@ var planos = [
         ]
       },
       {
-        id:'2', cls:'b', nome:'Inferiores A', sub:'Quadríceps, posteriores, adutores e panturrilhas',
+        id:'2', cls:'b', curto:'Inf A', nome:'Inferiores A', sub:'Quadríceps, posteriores, adutores e panturrilhas',
         ex:[
           {id:'agachamento-hack', n:'Agachamento no Hack', aq:2, s:3, r:'10-12'},
           {id:'leg-press', n:'Leg Press 45°', s:3, r:'12-15'},
@@ -1717,7 +1743,7 @@ var planos = [
         ]
       },
       {
-        id:'3', cls:'a', nome:'Superiores B', sub:'Peito, costas, ombros e braços',
+        id:'3', cls:'a', curto:'Sup B', nome:'Superiores B', sub:'Peito, costas, ombros e braços',
         ex:[
           {id:'supino-inclinado', n:'Supino Inclinado', eq:['halter'], aq:2, s:3, r:'10-12'},
           {id:'remada-sentada-cabo', n:'Remada Sentada no Cabo', aq:1, s:3, r:'10-12'},
@@ -1731,7 +1757,7 @@ var planos = [
         ]
       },
       {
-        id:'4', cls:'b', nome:'Inferiores B', sub:'Quadríceps, posteriores, glúteos e panturrilhas',
+        id:'4', cls:'b', curto:'Inf B', nome:'Inferiores B', sub:'Quadríceps, posteriores, glúteos e panturrilhas',
         ex:[
           {id:'leg-press', n:'Leg Press 45°', aq:2, s:3, r:'10-12'},
           {id:'stiff', n:'Stiff', eq:['barra'], aq:1, s:3, r:'10-12'},
@@ -3088,6 +3114,55 @@ function setaHtml(s, plano){
          'aria-label="' + txt + '" title="' + txt + '">' + ICON_SETA + '</span>';
 }
 
+/* ---------- Faixa de dia (`rotacao:1`) ----------
+   O Sup/Inf roda 1-2-3-4 e recomeça, sem dia fixo, então a página precisa dizer
+   qual é o da vez. O próximo é o seguinte ao da última sessão finalizada (o log
+   já guarda o treino de cada sessão e sincroniza, então celular e tablet
+   concordam). Sem histórico, ou sem poder ler o armazenamento, começa no 1.
+   O card mostrado segue esta prioridade: o que a pessoa tocou na faixa; o que
+   já tem série marcada (a rotação não pode pular no meio de uma sessão); o
+   próximo. A escolha manual vive em memória e some no Finalizar: depois de
+   fechar uma sessão a página volta a apontar o próximo. */
+var diaEscolhido = null;
+function treinoEmAndamento(plano){
+  var achou = null;
+  plano.treinos.forEach(function(t){
+    if (achou) return;
+    t.ex.forEach(function(e){
+      var i, n = aqQtd(plano, e);
+      for (i = 1; i <= e.s; i++) if (store.get(chaveSerie(plano, t, e, i)) !== null) achou = t;
+      for (i = 1; i <= n; i++) if (store.get(chaveAquec(plano, t, e, i)) !== null) achou = t;
+    });
+  });
+  return achou ? achou.id : '';
+}
+function ultimoEProximo(plano, log){
+  var ids = plano.treinos.map(function(t){ return t.id; });
+  var ult = log && log.length ? log[0].meta.treino : '';
+  var i = ids.indexOf(ult);
+  return {ultimo: i >= 0 ? ult : '', proximo: ids[i >= 0 ? (i + 1) % ids.length : 0]};
+}
+function diaAtual(plano, ant){
+  if (diaEscolhido && diaEscolhido.plano === plano.id){
+    for (var i = 0; i < plano.treinos.length; i++){
+      if (plano.treinos[i].id === diaEscolhido.treino) return diaEscolhido.treino;
+    }
+  }
+  return treinoEmAndamento(plano) || ant.proximo;
+}
+function diasHtml(plano, ant, atual){
+  var html = '<div class="dias" role="group" aria-label="Treino do dia">';
+  plano.treinos.forEach(function(t){
+    var tag = t.id === ant.proximo ? 'próximo' : t.id === ant.ultimo ? 'último' : '';
+    html += '<button class="dia ' + t.cls + (t.id === ant.proximo ? ' prox' : '') + '" type="button" ' +
+            'aria-pressed="' + (t.id === atual) + '" data-dia="' + t.id + '" ' +
+            'aria-label="Treino ' + t.id + ', ' + esc(t.nome) + (tag ? ' (' + tag + ')' : '') + '">' +
+            '<b>' + t.id + '</b><span class="dia-nome">' + t.curto + '</span>' +
+            '<span class="dia-tag">' + tag + '</span></button>';
+  });
+  return html + '</div>';
+}
+
 /* ---------- Treinos ---------- */
 function render(){
   var plano = planoAtual();
@@ -3109,7 +3184,14 @@ function render(){
   /* Lido uma vez por render, e não por exercício: a sugestão de carga de todos
      os exercícios sai do mesmo histórico. */
   var log = plano.key ? lerLog(plano) : null;
+  var dia = '';
+  if (plano.rotacao){
+    var ant = ultimoEProximo(plano, log);
+    dia = diaAtual(plano, ant);
+    html += diasHtml(plano, ant, dia);
+  }
   bloco.treinos.forEach(function(t){
+    if (plano.rotacao && t.id !== dia) return;     /* só o treino da vez */
     var soma = t.ex.reduce(function(a,e){ return a + e.s; }, 0);
     html += '<article class="treino ' + t.cls + '" data-t="' + t.id + '">' +
       '<div class="t-head">' +
@@ -3441,6 +3523,13 @@ document.addEventListener('click', function(ev){
     return;
   }
 
+  var diaBtn = ev.target.closest('[data-dia]');
+  if (diaBtn){
+    diaEscolhido = {plano: planoAtual().id, treino: diaBtn.dataset.dia};
+    render();
+    return;
+  }
+
   var aq = ev.target.closest('.aq');
   if (aq){
     if (aq.getAttribute('aria-pressed') === 'true') store.del(aq.dataset.k);
@@ -3488,7 +3577,7 @@ document.addEventListener('click', function(ev){
       'Finalizar treino ' + idT + '?',
       'As séries, as repetições, a sensação e as observações vão para o registro, e o card fica limpo para a próxima sessão. A carga continua preenchida.',
       'Sim, finalizar',
-      function(){ if (finalizar(pl, alvo)) render(); }
+      function(){ if (finalizar(pl, alvo)){ diaEscolhido = null; render(); } }
     );
     return;
   }

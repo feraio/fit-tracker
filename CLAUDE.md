@@ -217,7 +217,7 @@ sem fase. A aba padrão continua `ab`; o Sup/Inf só abre quando escolhido.
 
 - **Descanso e tempo de execução da prescrição ficaram de fora**, a pedido do Felipe (são
   estimativa dele). A prancha é `r:'40s'`, tempo de sustentação.
-- **Três chaves de plano, e só este usa:** `aqPorEx`, `regraCarga:'folga'` e `clsPorTreino`.
+- **Quatro chaves de plano, e só este usa:** `aqPorEx`, `regraCarga:'folga'`, `clsPorTreino` e `rotacao`.
   O A/B e o PPL não mudam de comportamento.
 - **`aqPorEx`: aquecimento só onde o exercício traz `aq` (1 ou 2 séries leves).** A bolinha
   `.aq` deixa de ser uma por exercício com carga. A 2ª série leve grava em `.aq2` (a 1ª segue em
@@ -236,6 +236,15 @@ sem fase. A aba padrão continua `ab`; o Sup/Inf só abre quando escolhido.
 - **`clsPorTreino`: o histórico pinta a sessão pela cor do treino** (`clsDoTreino()`).
   Superiores vermelho, Inferiores azul. Sem a chave vale a regra antiga (B azul, o resto
   vermelho), e o histórico do PPL segue como estava.
+- **`rotacao:1`: faixa de dia no topo, e só o treino da vez é desenhado** (`diasHtml()`,
+  `ultimoEProximo()`, `diaAtual()`). O próximo é o seguinte ao da última sessão finalizada
+  (`log[0].meta.treino`; depois do 4 volta ao 1; sem histórico, o 1). A faixa marca "próximo"
+  (contorno no `--accent` do treino) e "último". Prioridade do card mostrado: o que a pessoa
+  tocou na faixa, depois o que já tem série ou aquecimento marcado (a rotação não pula no meio
+  de uma sessão), depois o próximo. A escolha manual (`diaEscolhido`) vive só em memória e é
+  zerada no Finalizar, então fechar uma sessão devolve o destaque ao próximo; recarregar a
+  página também. Pedido do Felipe, dezembro de 2026. Pode ficar em dia fora de ordem sem
+  quebrar a rotação: ela segue o log, não a escolha.
 - Sem chips de equipamento além do que a prescrição diz (`eq` de opção única é só texto). Sem
   vídeo para os exercícios novos (`agachamento-hack`, `supino-inclinado`, `remada-sentada-cabo`,
   `rosca-martelo`, `stiff`, `elevacao-pelvica`): não há link conferido, e link errado é pior que
