@@ -221,10 +221,10 @@ sem fase. A aba padrão continua `ab`; o Sup/Inf só abre quando escolhido.
   O A/B e o PPL não mudam de comportamento.
 - **`aqPorEx`: aquecimento só onde o exercício traz `aq` (1 ou 2 séries leves).** A bolinha
   `.aq` deixa de ser uma por exercício com carga. A 2ª série leve grava em `.aq2` (a 1ª segue em
-  `.aq`), e `seriesDaSessao()` ignora `.aq` e `.aq2`. O texto fixo do topo do card vem de
-  `plano.notaTreino`: 5 min de bike ou esteira, 1ª série leve com carga bem baixa e 12 reps
-  fáceis, 2ª com carga intermediária e 6 reps. Com `aq:1` o texto não diz qual das duas é a
-  série leve: a confirmar com o Felipe.
+  `.aq`), e `seriesDaSessao()` ignora `.aq` e `.aq2`. A nota fixa do topo do card foi removida
+  a pedido do Felipe (`notaTreino:''` desliga; as regras das séries leves e os 5 min de bike ou
+  esteira estão só na prescrição dele, não na tela). Com `aq:1` não há como saber, na tela, se
+  a série leve é a de carga bem baixa ou a intermediária: a confirmar com o Felipe.
 - **`regraCarga:'folga'` troca a regra da seta, e só a seta** (`sugestaoFolga()`, ao lado de
   `sugestaoCarga()`, que desvia para ela). **Subir:** na última sessão com esta carga, todas as
   séries prescritas feitas e cada uma com `FOLGA` (1) rep acima do topo da faixa (10-12 →

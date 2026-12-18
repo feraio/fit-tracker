@@ -1714,7 +1714,7 @@ var planos = [
     eyebrow:'Central de comando · Evolução do Ciclo A/B',
     titulo:'Ciclo <span class="slash">Sup</span>/<span class="slash">Inf</span>',
     lede:'Quatro sessões em rotação 1-2-3-4, sem dia fixo da semana: Superiores A, Inferiores A, Superiores B e Inferiores B. Depois da 4, recomeça na 1.',
-    notaTreino:'Antes do primeiro exercício, 5 min de bike ou esteira em ritmo leve. Séries leves (aq) só onde marcadas, fora das 3 séries: a primeira com carga bem baixa e 12 reps fáceis, a segunda com carga intermediária e 6 reps.',
+    notaTreino:'',
     treinos:[
       {
         id:'1', cls:'a', curto:'Sup A', nome:'Superiores A', sub:'Peito, costas, ombros e braços',
@@ -3206,7 +3206,8 @@ function render(){
       /* Regra do treino inteiro, e não do primeiro exercício: fica acima da
          lista, que é onde ela é lida, em vez de pendurada num exercício que
          não tem nada de especial. */
-      '<p class="t-nota">' + (plano.notaTreino || 'Aquecimento localizado no primeiro exercício: 2 séries de 15 a 20 com carga moderada, antes das séries valendo.') + '</p>' +
+      /* `notaTreino:''` desliga a nota (Sup/Inf); sem o campo vale o texto do A/B. */
+      (plano.notaTreino === '' ? '' : '<p class="t-nota">' + (plano.notaTreino || 'Aquecimento localizado no primeiro exercício: 2 séries de 15 a 20 com carga moderada, antes das séries valendo.') + '</p>') +
       '<ol class="ex">';
 
     exNaOrdem(plano, t).forEach(function(e){
