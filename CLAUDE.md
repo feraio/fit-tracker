@@ -565,7 +565,7 @@ dentro do B) e registrar uma substituição (flexão no lugar do supino) sem mis
 do exercício prescrito. Um botão `+ Exercício` no fim de cada card abre `#extraBox` (`<dialog>` fora
 de `#treinos`, sem `<form>`, tratado no listener de clique principal) com dois caminhos.
 
-- **A lista mora em `<key>atual.<treino>.extras`** (JSON: `id`, e `org`, `n`, `s`, `r`, `sub`
+- **A lista mora em `<key>atual.<treino>.extras`** (JSON: `id`, e `org` (mais `orn`, o rótulo curto do treino de origem, para o Sup/Inf não mostrar "do 2"), `n`, `s`, `r`, `sub`
   conforme o caminho). O Finalizar a leva ao log por varredura de prefixo, como a ordem, e o
   histórico e o Copiar a leem (`extrasDaSessao()`). A sessão continua sendo do treino do card:
   um extra do A feito no B é uma sessão B, decisão do Felipe (sem sessão parcial do A).

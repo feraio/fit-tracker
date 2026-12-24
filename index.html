@@ -2647,6 +2647,7 @@ function exDoCard(plano, t){
       var c = {}, k;
       for (k in e) c[k] = e[k];
       c.org = x.org;
+      if (x.orn) c.orn = x.orn;
       e = c;
     } else if (x.n){
       e = {id: x.id, n: x.n, s: x.s || 3, r: x.r || '', livre: 1};
@@ -2949,7 +2950,7 @@ function renderSessao(plano, id){
     html += '<li>' +
       '<div class="ex-top">' +
         '<div class="ex-id"><span class="ex-name">' + esc(nome) + '</span>' +
-          (x ? '<span class="ex-eq">extra' + (x.org ? ' do ' + esc(x.org) : '') +
+          (x ? '<span class="ex-eq">extra' + (x.org ? ' do ' + esc(x.orn || x.org) : '') +
             (x.sub ? ' · no lugar de ' + esc(x.sub) : '') + '</span>' : '') +
           /* O equipamento daquela sessão, quando houve escolha; senão a lista. */
           (ses.campos['eq.' + eid] ? '<span class="ex-eq">' + esc(rotuloEq(ses.campos['eq.' + eid], e)) + '</span>' :
@@ -3075,7 +3076,7 @@ function textoDaSessao(plano, ses){
     if (!reps.length && kg === undefined && !aqFeito) return;
 
     var partes = [e ? e.n : eid];
-    if (x) partes.push('extra' + (x.org ? ' do ' + x.org : '') + (x.sub ? ', no lugar de ' + x.sub : ''));
+    if (x) partes.push('extra' + (x.org ? ' do ' + (x.orn || x.org) : '') + (x.sub ? ', no lugar de ' + x.sub : ''));
     if (ses.campos['eq.' + eid]) partes.push(rotuloEq(ses.campos['eq.' + eid], e));
     /* A variante decide se a série é contagem (crunch) ou marcador (prancha). */
     e = comVariante(e, ses.campos['eq.' + eid]);
@@ -3445,7 +3446,7 @@ function render(){
           '</div>' +
           '<span class="ex-presc">' + prescDe(e) + '</span>' +
         '</div>' +
-        (e.extra ? '<p class="ex-extra"><span>Extra' + (e.org ? ' · do ' + esc(e.org) : '') +
+        (e.extra ? '<p class="ex-extra"><span>Extra' + (e.org ? ' · do ' + esc(e.orn || e.org) : '') +
           (e.sub ? ' · no lugar de ' + esc(e.sub) : '') + '</span>' +
           '<button class="ex-rm" type="button" data-extra-rm="' + esc(e.id) + '" data-t="' + t.id + '" ' +
           'aria-label="Remover ' + esc(e.n) + ' da sessão">Remover</button></p>' : '') +
@@ -3678,7 +3679,7 @@ document.addEventListener('click', function(ev){
   if (ev.target.closest('[data-extra-fechar]')){ document.getElementById('extraBox').close(); return; }
   if (ev.target === document.getElementById('extraBox')){ document.getElementById('extraBox').close(); return; }
   var exPl = ev.target.closest('[data-extra-plano]');
-  if (exPl){ adicionarExtra({id: exPl.dataset.extraPlano, org: exPl.dataset.org}); return; }
+  if (exPl){ adicionarExtra({id: exPl.dataset.extraPlano, org: exPl.dataset.org, orn: exPl.dataset.orn}); return; }
   if (ev.target.closest('[data-extra-livre]')){
     var nome = document.getElementById('extraNome').value.trim();
     if (!nome){ document.getElementById('extraNome').focus(); return; }
@@ -3840,8 +3841,8 @@ function abrirExtra(idT){
     if (o.id === t.id) return;
     o.ex.forEach(function(e){
       if (ids[e.id]) return;
-      lista += '<button class="btn" type="button" data-extra-plano="' + esc(e.id) + '" data-org="' + esc(o.id) + '">' +
-               esc(e.n) + '<small>do ' + esc(o.id) + '</small></button>';
+      lista += '<button class="btn" type="button" data-extra-plano="' + esc(e.id) + '" data-org="' + esc(o.id) + '" data-orn="' + esc(o.curto || o.id) + '">' +
+               esc(e.n) + '<small>do ' + esc(o.curto || o.id) + '</small></button>';
     });
   });
   document.getElementById('extraPlano').innerHTML = lista ||
