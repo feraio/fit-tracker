@@ -581,6 +581,38 @@
     border-left:2px solid var(--yellow15);
   }
   .ex-note.ok{border-left-color:var(--green10)}
+  /* Extra da sessão: linha pequena abaixo do nome, com o Remover à direita. */
+  .ex-extra{
+    display:flex;align-items:center;gap:8px;
+    margin:6px 0 0;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--ink3);
+  }
+  .ex-rm{
+    margin-left:auto;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;
+    background:transparent;border:1px solid var(--line);border-radius:var(--r);
+    padding:6px 8px;min-height:26px;cursor:pointer;color:var(--ink3);
+  }
+  .extra-add{padding:10px 14px;border-top:1px solid var(--line2)}
+  #extraBox{
+    border:0;padding:0;margin:auto;
+    width:min(92vw,380px);max-height:90vh;overflow:auto;
+    background:var(--card);border-radius:var(--r);color:var(--ink);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  #extraBox::backdrop{background:rgba(22,24,27,.72)}
+  #extraBox .fechar-rot{margin-top:14px}
+  #extraBox select,#extraBox input{
+    display:block;width:100%;padding:9px 10px;
+    border:1px solid var(--line);border-radius:var(--r);background:#fff;
+    font-family:var(--sans);font-size:16px;color:var(--ink);
+  }
+  .extra-lista{display:flex;flex-direction:column;gap:6px}
+  .extra-lista .btn{text-align:left;text-transform:none;letter-spacing:.02em;font-size:13px;padding:10px 12px}
+  .extra-lista small{font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-left:6px}
+  .extra-linha{display:flex;gap:8px;margin-top:8px}
+  .extra-linha label{flex:1;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+  .extra-linha input{margin-top:3px}
   .ex-bottom{
     display:flex;
     align-items:center;
@@ -1172,6 +1204,29 @@
     <div class="login-acoes">
       <button class="btn" type="button" data-conf-nao>Não</button>
       <button class="btn primario" type="button" id="confirmaSim" data-conf-sim></button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Fora de .wrap e de #treinos: render() reescreve #treinos inteiro.
+     "+ Exercício": escolhe um exercício de outro treino ou digita um livre.
+     Sem <form>, para não precisar de um handler de submit a mais. -->
+<dialog id="extraBox" aria-labelledby="extraTitulo">
+  <div class="fim-corpo">
+    <h4 id="extraTitulo">Adicionar exercício</h4>
+    <span class="fechar-rot">No lugar de (opcional)</span>
+    <select id="extraSub" aria-label="No lugar de (opcional)"></select>
+    <span class="fechar-rot">Do plano</span>
+    <div class="extra-lista" id="extraPlano"></div>
+    <span class="fechar-rot">Outro</span>
+    <input id="extraNome" type="text" maxlength="40" autocomplete="off" placeholder="Nome do exercício" aria-label="Nome do exercício">
+    <div class="extra-linha">
+      <label>Séries<input id="extraS" type="text" inputmode="numeric" maxlength="2" value="3"></label>
+      <label>Repetições<input id="extraR" type="text" maxlength="10" placeholder="ex.: 5 ou 8-10"></label>
+    </div>
+    <div class="login-acoes">
+      <button class="btn" type="button" data-extra-fechar>Fechar</button>
+      <button class="btn primario" type="button" data-extra-livre>Adicionar</button>
     </div>
   </div>
 </dialog>
@@ -2404,7 +2459,7 @@ function semanasHtml(plano){
 function repDe(e, i){ return e.rs ? e.rs[i - 1] : e.r; }
 
 function prescDe(e){
-  if (!e.rs) return e.s + ' × ' + e.r;
+  if (!e.rs) return e.r ? e.s + ' × ' + e.r : plural(e.s, 'série', 'séries');
   var pri = e.rs[0], ult = e.rs[e.rs.length - 1];
   return e.s + ' × ' + pri + (pri === ult ? '' : ' → ' + ult);
 }
@@ -2464,7 +2519,7 @@ function chaveKg(plano, t, e){
   /* `eqBase` é o equipamento de um exercício que já tinha carga salva antes de
      ganhar chips (Tríceps Corda, Tríceps na Polia). Ele continua lendo a chave
      sem sufixo, e por isso a carga anotada antes dos chips não se perde. */
-  return plano.key + 'kg.' + t.id + '.' + e.id + (eq && eq !== e.eqBase ? '.' + eq : '');
+  return plano.key + 'kg.' + (e.org || t.id) + '.' + e.id + (eq && eq !== e.eqBase ? '.' + eq : '');
 }
 
 /* ---------- Equipamento ----------
@@ -2509,7 +2564,7 @@ function comVariante(e, v){
   if (alt.r) delete c.rs;
   return c;
 }
-function chaveEq(plano, t, e){ return plano.key + 'eq.' + t.id + '.' + e.id; }
+function chaveEq(plano, t, e){ return plano.key + 'eq.' + (e.org || t.id) + '.' + e.id; }
 /* Devolve '' quando não há escolha a fazer. Valor gravado que saiu da lista
    (prescrição mudou) cai no primeiro, em vez de apontar para carga órfã. */
 function eqEscolhido(plano, t, e){
@@ -2539,15 +2594,94 @@ function chaveOrdem(plano, t){ return plano.key + 'atual.' + t.id + '.ordem'; }
    semana no meio da sessão) é ignorado, e exercício novo entra no fim, na ordem
    da prescrição: a lista nunca perde um exercício por causa da ordem. */
 function exNaOrdem(plano, t){
+  var todos = exDoCard(plano, t);
   var salva = store.get(chaveOrdem(plano, t));
-  if (!salva) return t.ex;
+  if (!salva) return todos;
   var porId = {}, saida = [];
-  t.ex.forEach(function(e){ porId[e.id] = e; });
+  todos.forEach(function(e){ porId[e.id] = e; });
   salva.split(',').forEach(function(id){
     if (porId[id]){ saida.push(porId[id]); delete porId[id]; }
   });
-  t.ex.forEach(function(e){ if (porId[e.id]) saida.push(e); });
+  todos.forEach(function(e){ if (porId[e.id]) saida.push(e); });
   return saida;
+}
+
+/* ---------- Exercícios extras da sessão ----------
+   Botão "+ Exercício" no card (pedido do Felipe, dezembro de 2026): fazer junto
+   o que faltou de outro treino, ou trocar um exercício por outro que não está
+   no plano. Dois caminhos no mesmo diálogo:
+   - "Do plano": exercício de outro treino do mesmo bloco, com tudo o que ele
+     tem (bolinhas, aquecimento, chips). Mantém o id, então a carga continua a
+     do treino de origem (`kg.A.<id>`, campo `org`), e não nasce chave nova.
+   - "Outro": exercício livre (nome, séries, repetições), só desta sessão. Id
+     gerado, sem vídeo, sem seta; a carga some junto no Finalizar.
+   A lista fica em `atual.<treino>.extras` (JSON), então o Finalizar a leva ao
+   log por varredura de prefixo, como a ordem. A sessão continua sendo do
+   treino em que se está: o extra do A feito no B é uma sessão B. `sub` é só o
+   rótulo "no lugar de", e não marca o substituído como pulado: sem série, ele
+   já aparece como não feito. */
+function chaveExtras(plano, t){ return plano.key + 'atual.' + t.id + '.extras'; }
+function lerExtras(plano, t){
+  var v = store.get(chaveExtras(plano, t));
+  if (!v) return [];
+  try { var a = JSON.parse(v); return Array.isArray(a) ? a : []; } catch (x) { return []; }
+}
+function gravarExtras(plano, t, lista){
+  if (lista.length) store.set(chaveExtras(plano, t), JSON.stringify(lista));
+  else store.del(chaveExtras(plano, t));
+}
+/* Exercícios do card: os do bloco mais os extras. Extra do plano que já não
+   existe no bloco (troca de semana) é ignorado, como na ordem. */
+function exDoCard(plano, t){
+  var todos = t.ex.slice(), vistos = {};
+  todos.forEach(function(e){ vistos[e.id] = 1; });
+  lerExtras(plano, t).forEach(function(x){
+    if (!x || !x.id || vistos[x.id]) return;
+    var e = null;
+    if (x.org){
+      blocoAtual(plano).treinos.forEach(function(o){
+        if (o.id !== x.org) return;
+        o.ex.forEach(function(y){ if (y.id === x.id) e = y; });
+      });
+      if (!e) return;
+      var c = {}, k;
+      for (k in e) c[k] = e[k];
+      c.org = x.org;
+      if (x.orn) c.orn = x.orn;
+      e = c;
+    } else if (x.n){
+      e = {id: x.id, n: x.n, s: x.s || 3, r: x.r || '', livre: 1};
+    } else return;
+    e.extra = 1;
+    if (x.sub) e.sub = x.sub;
+    vistos[x.id] = 1;
+    todos.push(e);
+  });
+  return todos;
+}
+/* Os extras de uma sessão já fechada, por id (o log guarda a lista). */
+function extrasDaSessao(ses){
+  var m = {};
+  try {
+    var a = JSON.parse(ses.campos.extras || '[]');
+    if (Array.isArray(a)) a.forEach(function(x){ if (x && x.id) m[x.id] = x; });
+  } catch (x) {}
+  return m;
+}
+function removerExtra(plano, t, id){
+  var pre = plano.key + 'atual.' + t.id + '.' + id + '.';
+  var e = null;
+  exDoCard(plano, t).forEach(function(x){ if (x.id === id) e = x; });
+  var todas = chavesSincronizaveis(), ks;
+  if (todas) ks = todas.filter(function(k){ return k.indexOf(pre) === 0; });
+  else {
+    ks = [pre + 'aq', pre + 'aq2'];
+    for (var i = 1; i <= (e ? e.s : 0); i++) ks.push(pre + i);
+    ks = ks.filter(function(k){ return store.get(k) !== null; });
+  }
+  ks.forEach(function(k){ store.del(k); });
+  if (e && e.livre) store.del(chaveKg(plano, t, e));
+  gravarExtras(plano, t, lerExtras(plano, t).filter(function(x){ return x.id !== id; }));
 }
 
 var SENSACOES = [
@@ -2789,6 +2923,7 @@ function renderSessao(plano, id){
   if (plano.leitura){ renderSessaoLeitura(plano, ses); return; }
 
   var exs = exercicosDoPlano(plano);
+  var extras = extrasDaSessao(ses);
   var cls = clsDoTreino(plano, ses.meta.treino);
 
   var ordem = ordemDaSessao(plano, ses);
@@ -2805,7 +2940,8 @@ function renderSessao(plano, id){
       '<ol class="ex">';
 
   ordem.forEach(function(eid){
-    var e = exs[eid], nome = e ? e.n : eid;
+    var x = extras[eid];
+    var e = exs[eid], nome = e ? e.n : (x && x.n) || eid;
     var kg = ses.campos['kg.' + eid];
     var reps = [], i = 1;
     while (ses.campos[eid + '.' + i] !== undefined){ reps.push(ses.campos[eid + '.' + i]); i++; }
@@ -2814,6 +2950,8 @@ function renderSessao(plano, id){
     html += '<li>' +
       '<div class="ex-top">' +
         '<div class="ex-id"><span class="ex-name">' + esc(nome) + '</span>' +
+          (x ? '<span class="ex-eq">extra' + (x.org ? ' do ' + esc(x.orn || x.org) : '') +
+            (x.sub ? ' · no lugar de ' + esc(x.sub) : '') + '</span>' : '') +
           /* O equipamento daquela sessão, quando houve escolha; senão a lista. */
           (ses.campos['eq.' + eid] ? '<span class="ex-eq">' + esc(rotuloEq(ses.campos['eq.' + eid], e)) + '</span>' :
            e && e.eq ? '<span class="ex-eq">' + e.eq.map(function(x){ return rotuloEq(x, e); }).join(' · ') + '</span>' : '') +
@@ -2928,14 +3066,17 @@ function textoDaSessao(plano, ses){
   linhas.push('');
 
   var exs = exercicosDoPlano(plano);
+  var extras = extrasDaSessao(ses);
   ordemDaSessao(plano, ses).forEach(function(eid){
-    var e = exs[eid], reps = [], i = 1;
+    var x = extras[eid];
+    var e = exs[eid] || (x && x.n ? {id: eid, n: x.n, s: x.s || 3, r: x.r || ''} : null), reps = [], i = 1;
     while (ses.campos[eid + '.' + i] !== undefined){ reps.push(ses.campos[eid + '.' + i]); i++; }
     var kg = ses.campos['kg.' + eid];
     var aqFeito = aqFeitas(ses.campos, eid);
     if (!reps.length && kg === undefined && !aqFeito) return;
 
     var partes = [e ? e.n : eid];
+    if (x) partes.push('extra' + (x.org ? ' do ' + (x.orn || x.org) : '') + (x.sub ? ', no lugar de ' + x.sub : ''));
     if (ses.campos['eq.' + eid]) partes.push(rotuloEq(ses.campos['eq.' + eid], e));
     /* A variante decide se a série é contagem (crunch) ou marcador (prancha). */
     e = comVariante(e, ses.campos['eq.' + eid]);
@@ -3242,7 +3383,7 @@ function render(){
            de fato aguenta diz mais que a meta, e a Ana usa a mesma página. */
         var ant = i > 1 && metaDe(e, i) !== '' ? chaveSerie(plano, t, e, i - 1) : '';
         chips += '<button class="set" type="button" aria-pressed="' + on + '" ' +
-                 'aria-label="Série ' + i + ' de ' + e.n + ', meta ' + repDe(e, i) + '" ' +
+                 'aria-label="Série ' + i + ' de ' + e.n + (repDe(e, i) ? ', meta ' + repDe(e, i) : '') + '" ' +
                  'data-k="' + esc(k) + '" data-t="' + t.id + '" ' +
                  (ant ? 'data-ant="' + esc(ant) + '" ' : '') +
                  'data-meta="' + (metaDe(e, i) || '1') + '">' + i + '</button>';
@@ -3305,11 +3446,15 @@ function render(){
           '</div>' +
           '<span class="ex-presc">' + prescDe(e) + '</span>' +
         '</div>' +
+        (e.extra ? '<p class="ex-extra"><span>Extra' + (e.org ? ' · do ' + esc(e.orn || e.org) : '') +
+          (e.sub ? ' · no lugar de ' + esc(e.sub) : '') + '</span>' +
+          '<button class="ex-rm" type="button" data-extra-rm="' + esc(e.id) + '" data-t="' + t.id + '" ' +
+          'aria-label="Remover ' + esc(e.n) + ' da sessão">Remover</button></p>' : '') +
         (e.nota ? '<p class="ex-note' + (e.notaOk ? ' ok' : '') + '">' + e.nota + '</p>' : '') +
         '<div class="ex-bottom">' +
           '<div class="sets">' + chips + '</div>' +
           (e.semKg ? '' :
-            '<div class="kgwrap">' + setaHtml(sugestaoCarga(plano, t, e, kgVal, log), plano) +
+            '<div class="kgwrap">' + (e.extra ? '' : setaHtml(sugestaoCarga(plano, t, e, kgVal, log), plano)) +
             '<label for="' + esc(kgKey) + '">KG</label>' +
             '<input class="kg" id="' + esc(kgKey) + '" type="text" inputmode="decimal" ' +
             'data-dec="1" autocomplete="off" ' +
@@ -3327,6 +3472,7 @@ function render(){
     });
 
     html += '</ol>' +
+      '<div class="extra-add"><button class="btn" type="button" data-extra-add="' + t.id + '">+ Exercício</button></div>' +
       '<div class="t-foot">' +
         /* `descanso` é campo do bloco de semana, e plano sem `semanas[]` (o PPL)
            não tem nenhum: sem esta guarda o rodapé dele lia "· undefined". */
@@ -3372,20 +3518,24 @@ function finalizar(plano, t){
        varredura resolve. Reconstruir a partir do bloco desenhado cobre a sessão
        de hoje; o que ficaria de fora é chave de um bloco que já não está na
        tela, e nesse modo a página mal guarda a sessão atual. */
-    achadas = [pre + 'sensacao', pre + 'obs', pre + 'ordem'];
-    t.ex.forEach(function(e){
+    achadas = [pre + 'sensacao', pre + 'obs', pre + 'ordem', pre + 'extras'];
+    exDoCard(plano, t).forEach(function(e){
       for (var i = 1; i <= e.s; i++) achadas.push(pre + e.id + '.' + i);
       achadas.push(pre + e.id + '.aq');
       achadas.push(pre + e.id + '.aq2');
     });
     achadas = achadas.filter(function(k){ return store.get(k) !== null; });
   }
-  /* Só a ordem arrastada, sem nenhuma série, carga ou nota, não é sessão. */
-  if (!achadas.filter(function(k){ return k !== pre + 'ordem'; }).length) return false;
+  /* Só a ordem arrastada ou a lista de extras, sem nenhuma série, carga ou
+     nota, não é sessão. */
+  if (!achadas.filter(function(k){ return k !== pre + 'ordem' && k !== pre + 'extras'; }).length) return false;
 
   var bloco = blocoAtual(plano);
   var id = String(Date.now());
   var destino = plano.key + 'log.' + id + '.';
+  /* Lida ANTES da varredura: ela move a lista de extras para o log, e depois
+     disso o card já não os conhece (a carga deles ficaria sem copiar). */
+  var doCard = exDoCard(plano, t);
   achadas.forEach(function(k){
     store.set(destino + k.slice(pre.length), store.get(k));
     store.del(k);                                  /* lápide: some nos outros aparelhos também */
@@ -3393,9 +3543,12 @@ function finalizar(plano, t){
   /* A carga é COPIADA, não movida: fica registrada na sessão e continua no
      campo para a próxima. Lida do bloco desenhado, então o retrato é dos
      exercícios que estavam na tela. */
-  t.ex.forEach(function(e){
+  doCard.forEach(function(e){
     var kg = store.get(chaveKg(plano, t, e));
     if (kg !== null && kg !== '') store.set(destino + 'kg.' + e.id, kg);
+    /* A carga de exercício livre não tem próxima sessão para ler: vai só para o
+       log, e o campo não fica órfão (e sincronizando) para sempre. */
+    if (e.livre && kg !== null) store.del(chaveKg(plano, t, e));
     /* Com qual equipamento, para a carga do registro fazer sentido. Só quando
        houve escolha e o exercício foi feito ou tem carga. */
     var eq = eqEscolhido(plano, t, e);
@@ -3520,6 +3673,42 @@ document.addEventListener('click', function(ev){
     return;
   }
 
+  /* "+ Exercício": abre o diálogo para o card tocado. */
+  var exAdd = ev.target.closest('[data-extra-add]');
+  if (exAdd){ abrirExtra(exAdd.dataset.extraAdd); return; }
+  if (ev.target.closest('[data-extra-fechar]')){ document.getElementById('extraBox').close(); return; }
+  if (ev.target === document.getElementById('extraBox')){ document.getElementById('extraBox').close(); return; }
+  var exPl = ev.target.closest('[data-extra-plano]');
+  if (exPl){ adicionarExtra({id: exPl.dataset.extraPlano, org: exPl.dataset.org, orn: exPl.dataset.orn}); return; }
+  if (ev.target.closest('[data-extra-livre]')){
+    var nome = document.getElementById('extraNome').value.trim();
+    if (!nome){ document.getElementById('extraNome').focus(); return; }
+    var ns = parseInt((/^\d+/.exec(document.getElementById('extraS').value.trim()) || ['3'])[0], 10);
+    adicionarExtra({id: 'x' + Date.now().toString(36), n: nome,
+      s: Math.max(1, Math.min(10, ns || 3)),
+      r: document.getElementById('extraR').value.trim()});
+    return;
+  }
+  var exRm = ev.target.closest('[data-extra-rm]');
+  if (exRm){
+    var pR = planoAtual(), tR = null, idR = exRm.dataset.extraRm;
+    blocoAtual(pR).treinos.forEach(function(x){ if (x.id === exRm.dataset.t) tR = x; });
+    if (!tR) return;
+    var temSerie = exDoCard(pR, tR).some(function(e){
+      if (e.id !== idR) return false;
+      for (var i = 1; i <= e.s; i++) if (store.get(chaveSerie(pR, tR, e, i)) !== null) return true;
+      return false;
+    });
+    if (!temSerie){ removerExtra(pR, tR, idR); render(); return; }
+    pedirConfirmacao(
+      'Remover exercício?',
+      'As séries marcadas nele nesta sessão serão apagadas.',
+      'Sim, remover',
+      function(){ removerExtra(pR, tR, idR); render(); }
+    );
+    return;
+  }
+
   /* Marcar a série grava as repetições feitas já com a meta dentro, e é a
      presença da chave que marca a bolinha. Um campo guarda as duas coisas, em
      vez de um '1' e um número que poderiam divergir.
@@ -3635,6 +3824,48 @@ document.addEventListener('click', function(ev){
   }
 });
 
+/* ---------- Diálogo "+ Exercício" ---------- */
+var extraAlvo = null;
+
+function abrirExtra(idT){
+  var plano = planoAtual(), t = null;
+  blocoAtual(plano).treinos.forEach(function(x){ if (x.id === idT) t = x; });
+  if (!t) return;
+  extraAlvo = idT;
+  var noCard = exDoCard(plano, t), ids = {};
+  var sel = '<option value="">Nenhum</option>';
+  noCard.forEach(function(e){ ids[e.id] = 1; sel += '<option value="' + esc(e.n) + '">' + esc(e.n) + '</option>'; });
+  document.getElementById('extraSub').innerHTML = sel;
+  var lista = '';
+  blocoAtual(plano).treinos.forEach(function(o){
+    if (o.id === t.id) return;
+    o.ex.forEach(function(e){
+      if (ids[e.id]) return;
+      lista += '<button class="btn" type="button" data-extra-plano="' + esc(e.id) + '" data-org="' + esc(o.id) + '" data-orn="' + esc(o.curto || o.id) + '">' +
+               esc(e.n) + '<small>do ' + esc(o.curto || o.id) + '</small></button>';
+    });
+  });
+  document.getElementById('extraPlano').innerHTML = lista ||
+    '<p class="ajuda">Nenhum exercício de outro treino disponível.</p>';
+  document.getElementById('extraNome').value = '';
+  document.getElementById('extraS').value = '3';
+  document.getElementById('extraR').value = '';
+  document.getElementById('extraBox').showModal();
+}
+
+function adicionarExtra(x){
+  var plano = planoAtual(), t = null;
+  blocoAtual(plano).treinos.forEach(function(o){ if (o.id === extraAlvo) t = o; });
+  if (!t) return;
+  var sub = document.getElementById('extraSub').value;
+  if (sub) x.sub = sub;
+  var lista = lerExtras(plano, t);
+  lista.push(x);
+  gravarExtras(plano, t, lista);
+  document.getElementById('extraBox').close();
+  render();
+}
+
 /* ---------- Confirmação ----------
    Uma caixa para todo mundo que precisa perguntar antes. O que fazer no "sim"
    vem como função, e fica guardado aqui e não no DOM porque render() reescreve
@@ -3689,7 +3920,7 @@ function salvarOrdem(li){
   blocoAtual(plano).treinos.forEach(function(x){ if (x.id === card.dataset.t) t = x; });
   if (!t) return;
   var ids = [].map.call(ol.querySelectorAll('li[data-ex]'), function(x){ return x.dataset.ex; });
-  var padrao = t.ex.map(function(e){ return e.id; }).join(',');
+  var padrao = exDoCard(plano, t).map(function(e){ return e.id; }).join(',');
   /* Voltar à ordem da prescrição apaga a chave, em vez de gravar o padrão. */
   if (ids.join(',') === padrao) store.del(chaveOrdem(plano, t));
   else store.set(chaveOrdem(plano, t), ids.join(','));
