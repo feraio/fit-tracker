@@ -29,7 +29,9 @@ coisa nesta página.
   componentes novos devem herdá-la em vez de repetir cores.
 - Interface toda em pt-BR, incluindo os `aria-label`.
 
-## Três planos, uma página
+## Planos: uma página, vários
+
+(Desde dezembro de 2026 são quatro: o Ciclo Sup/Inf, descrito logo abaixo, foi o último a entrar. O restante desta seção fala dos três de antes.)
 
 `planos[]` guarda um objeto por plano: o **Ciclo A/B** (em vigor), o **PPL** (anterior, mantido
 só para consulta) e a **Bike** (intervalado: prescrição somente leitura, mas registra a sessão
@@ -204,6 +206,50 @@ abaixo).
   que o bloco Nutricional tinha ("Proteína e gordura fixas") também já saiu, com o card de
   Recarga (ver "Nutrição"), e a regra `.sec-head .meta`, que ficou sem uso, saiu do CSS em
   novembro de 2026.
+
+## Ciclo Sup/Inf (quarto plano)
+
+Evolução do A/B, criada em dezembro de 2026 a pedido do Felipe: superiores e inferiores
+ganham duas versões cada. Aba `Sup/Inf`, `id:'si'`, prefixo `fittracker.si.v1.`. Quatro treinos
+(`id` `'1'` a `'4'`: Superiores A, Inferiores A, Superiores B, Inferiores B) em rotação
+1-2-3-4, qualquer que seja o dia da semana. Sem `semanas[]`: 3 séries em todo exercício, e
+sem fase. A aba padrão continua `ab`; o Sup/Inf só abre quando escolhido.
+
+- **Descanso e tempo de execução da prescrição ficaram de fora**, a pedido do Felipe (são
+  estimativa dele). A prancha é `r:'40s'`, tempo de sustentação.
+- **Quatro chaves de plano, e só este usa:** `aqPorEx`, `regraCarga:'folga'`, `clsPorTreino` e `rotacao`.
+  O A/B e o PPL não mudam de comportamento.
+- **`aqPorEx`: aquecimento só onde o exercício traz `aq` (1 ou 2 séries leves).** A bolinha
+  `.aq` deixa de ser uma por exercício com carga. A 2ª série leve grava em `.aq2` (a 1ª segue em
+  `.aq`). Na tela, quando são duas, os rótulos são AQL (leve, 1ª) e AQM (média, 2ª), a pedido
+  do Felipe; o histórico e o Copiar seguem (`aqRotulos()`), e nos outros planos continuam "aq" e "aq ×2", e `seriesDaSessao()` ignora `.aq` e `.aq2`. A nota fixa do topo do card foi removida
+  a pedido do Felipe (`notaTreino:''` desliga; as regras das séries leves e os 5 min de bike ou
+  esteira estão só na prescrição dele, não na tela). Com `aq:1` não há como saber, na tela, se
+  a série leve é a de carga bem baixa ou a intermediária: a confirmar com o Felipe.
+- **`regraCarga:'folga'` troca a regra da seta, e só a seta** (`sugestaoFolga()`, ao lado de
+  `sugestaoCarga()`, que desvia para ela). **Subir:** na última sessão com esta carga, todas as
+  séries prescritas feitas e cada uma com `FOLGA` (1) rep acima do topo da faixa (10-12 →
+  13 em todas). Bater o topo sem folga (3 × 12) não sobe. **Baixar:** 3 sessões seguidas com a
+  mesma carga, nenhuma com o topo atingido em todas as séries, e o total de repetições da
+  última não maior que o da primeira. "Atingir a meta" foi lido como bom, então só baixa quem
+  não progrediu nem atingiu: leitura do texto do Felipe, a confirmar. Qual o próximo peso é com
+  ele, fora da página. Sessão em que o exercício não foi feito não conta, como na regra do A/B.
+- **`clsPorTreino`: o histórico pinta a sessão pela cor do treino** (`clsDoTreino()`).
+  Superiores vermelho, Inferiores azul. Sem a chave vale a regra antiga (B azul, o resto
+  vermelho), e o histórico do PPL segue como estava.
+- **`rotacao:1`: faixa de dia no topo, e só o treino da vez é desenhado** (`diasHtml()`,
+  `ultimoEProximo()`, `diaAtual()`). O próximo é o seguinte ao da última sessão finalizada
+  (`log[0].meta.treino`; depois do 4 volta ao 1; sem histórico, o 1). A faixa marca "próximo"
+  (contorno no `--accent` do treino) e "último". Prioridade do card mostrado: o que a pessoa
+  tocou na faixa, depois o que já tem série ou aquecimento marcado (a rotação não pula no meio
+  de uma sessão), depois o próximo. A escolha manual (`diaEscolhido`) vive só em memória e é
+  zerada no Finalizar, então fechar uma sessão devolve o destaque ao próximo; recarregar a
+  página também. Pedido do Felipe, dezembro de 2026. Pode ficar em dia fora de ordem sem
+  quebrar a rotação: ela segue o log, não a escolha.
+- Sem chips de equipamento além do que a prescrição diz (`eq` de opção única é só texto). Sem
+  vídeo para os exercícios novos (`agachamento-hack`, `supino-inclinado`, `remada-sentada-cabo`,
+  `rosca-martelo`, `stiff`, `elevacao-pelvica`): não há link conferido, e link errado é pior que
+  nenhum. Os ids que já existiam no A/B reaproveitam o vídeo.
 
 ## O contrato do `id`
 
@@ -539,6 +585,13 @@ de `#treinos`, sem `<form>`, tratado no listener de clique principal) com dois c
   para o log e depois disso o card já não os conhece. Só a lista de extras, sem série, carga ou
   nota, não vira sessão.
 - Extra marcado com série pede confirmação para remover; sem série, remove direto.
+- **No Ciclo Sup/Inf o extra do plano leva o aquecimento do exercício de origem**, inclusive os
+  rótulos AQL e AQM (`aqPorEx`), porque `exDoCard()` copia o exercício inteiro. A chave `.aq2`
+  entra na limpeza do Remover e no Finalizar. Exercício livre não tem aquecimento.
+- **Uso previsto para o abdominal (decisão do Felipe, dezembro de 2026):** feito pela metade ou
+  com duas variações na mesma sessão (crunch e prancha, por exemplo), o abdominal continua com a
+  variação do chip e a outra entra como extra livre. Não existe campo de tempo da prancha: sem
+  repetição, o extra é só marcador de série.
 - [Não verificado] no Safari do iPhone: o teste foi só no Chromium.
 
 ### Sugestão de carga (a seta ao lado do KG)

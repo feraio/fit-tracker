@@ -415,6 +415,31 @@
   }
   .sem[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 
+  /* ---------- Faixa de dia (planos em rotação) ----------
+     Só o Sup/Inf (`rotacao:1`). Quatro botões, um por treino, e o que diz qual
+     fazer agora: "próximo" (contorno e texto no --accent do treino) e "último"
+     (o que foi finalizado por último). O --accent é reassociado por classe
+     porque a faixa vive fora dos cards. */
+  .dias{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+  .dia{
+    --accent:var(--ink3);
+    font-family:var(--mono);background:var(--card);color:var(--ink2);
+    border:1px solid var(--line);border-radius:var(--r);
+    padding:8px 2px 7px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;
+  }
+  .dia.a{--accent:var(--red25)}
+  .dia.b{--accent:var(--blue20)}
+  .dia b{font-size:20px;font-weight:600;line-height:1.1;color:var(--ink)}
+  .dia .dia-nome{font-size:10px;letter-spacing:.04em;white-space:nowrap}
+  .dia .dia-tag{font-size:9px;letter-spacing:.08em;text-transform:uppercase;min-height:12px;color:var(--ink3)}
+  .dia.prox{border:2px solid var(--accent);padding:7px 1px 6px}
+  .dia.prox .dia-tag{color:var(--accent);font-weight:700}
+  .dia[aria-pressed="true"]{background:var(--ink);border-color:var(--ink)}
+  .dia[aria-pressed="true"] b,.dia[aria-pressed="true"] .dia-nome,
+  .dia[aria-pressed="true"] .dia-tag{color:#fff}
+  .dia:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
   /* ---------- Cartão de treino ---------- */
   .treino{
     background:var(--card);
@@ -1549,6 +1574,7 @@ function sincronizar(){
    NÃO EXISTE MAIS FASE de retorno, e ela não volta sem prescrição nova: o corte
    global de séries virou prescrição por semana, escrita exercício a exercício. */
 var KEY_AB = 'fittracker.ab.v2.';
+var KEY_SI = 'fittracker.si.v1.';
 var KEY_PPL = 'fittracker.ppl.v1.';
 var KEY_BIKE = 'fittracker.bike.v1.';
 var KEY_PLANO = 'fittracker.plano.v1';
@@ -1708,6 +1734,94 @@ var planos = [
                nota:'Esteira (inclinação 0 a 5%), bike em ritmo moderado ou elíptico em baixa resistência. Intensidade de conversa fácil: dá para falar frases completas.'}
             ]
           }
+        ]
+      }
+    ]
+  },
+  {
+    /* ---------- Ciclo Sup/Inf · evolução do A/B ----------
+       Quatro sessões em rotação 1-2-3-4, qualquer que seja o dia da semana:
+       Superiores A, Inferiores A, Superiores B, Inferiores B. Os dois grupos
+       deixam de ter uma versão só (o A e o B do plano anterior) e passam a ter
+       duas. Sem `semanas[]`: a prescrição é uma só, 3 séries em todo exercício.
+
+       Os tempos de descanso e de execução que vieram na prescrição foram
+       deixados de fora de propósito (pedido do Felipe: são estimativa dele).
+
+       Três coisas deste plano são só dele, e cada uma é uma chave de plano para
+       as outras seguirem como estão:
+       - `aqPorEx:1`  o aquecimento deixa de ser uma bolinha em todo exercício
+                      com carga e passa a existir só onde o exercício traz `aq`
+                      (1 ou 2 séries leves). Não contam nas 3 séries.
+       - `regraCarga:'folga'`  a seta de carga usa a regra de folga e de 3
+                      sessões (ver sugestaoFolga), não a do A/B.
+       - `clsPorTreino:1`  o histórico pinta cada sessão com a cor do treino
+                      (Superiores vermelho, Inferiores azul). O A/B e o PPL
+                      seguem com a regra antiga de lá. */
+    id:'si',
+    aba:'Sup/Inf',
+    key:KEY_SI,
+    aqPorEx:1,
+    rotacao:1,
+    regraCarga:'folga',
+    clsPorTreino:1,
+    doc:'Central de Comando · Ciclo Sup/Inf',
+    eyebrow:'Central de comando · Evolução do Ciclo A/B',
+    titulo:'Ciclo <span class="slash">Sup</span>/<span class="slash">Inf</span>',
+    lede:'Quatro sessões em rotação 1-2-3-4, sem dia fixo da semana: Superiores A, Inferiores A, Superiores B e Inferiores B. Depois da 4, recomeça na 1.',
+    notaTreino:'',
+    treinos:[
+      {
+        id:'1', cls:'a', curto:'Sup A', nome:'Superiores A', sub:'Peito, costas, ombros e braços',
+        ex:[
+          {id:'supino-reto', n:'Supino Reto', eq:['halter'], aq:2, s:3, r:'10-12'},
+          {id:'puxada-frontal', n:'Puxada Frontal Aberta', aq:1, s:3, r:'10-12'},
+          {id:'remada-unilateral', n:'Remada Unilateral (por braço)', eq:['halter'], s:3, r:'10-12'},
+          {id:'desenvolvimento-sentado', n:'Desenvolvimento Sentado', eq:['halter'], s:3, r:'10-12'},
+          {id:'crucifixo', n:'Crucifixo', eq:['halter'], s:3, r:'12-15'},
+          {id:'elevacao-lateral', n:'Elevação Lateral', s:3, r:'12-15'},
+          {id:'triceps-polia', n:'Tríceps na Polia', s:3, r:'12-15'},
+          {id:'rosca-direta', n:'Rosca Direta', s:3, r:'12-15'},
+          {id:'prancha', n:'Prancha', s:3, r:'40s', semKg:1}
+        ]
+      },
+      {
+        id:'2', cls:'b', curto:'Inf A', nome:'Inferiores A', sub:'Quadríceps, posteriores, adutores e panturrilhas',
+        ex:[
+          {id:'agachamento-hack', n:'Agachamento no Hack', aq:2, s:3, r:'10-12'},
+          {id:'leg-press', n:'Leg Press 45°', s:3, r:'12-15'},
+          {id:'mesa-flexora', n:'Mesa Flexora', s:3, r:'12-15'},
+          {id:'cadeira-extensora', n:'Cadeira Extensora', s:3, r:'12-15'},
+          {id:'cadeira-adutora', n:'Cadeira Adutora', s:3, r:'12-15'},
+          {id:'panturrilha-em-pe', n:'Panturrilha em Pé', s:3, r:'15'},
+          {id:'abdominal-crunch', n:'Abdominal Crunch', s:3, r:'15', semKg:1}
+        ]
+      },
+      {
+        id:'3', cls:'a', curto:'Sup B', nome:'Superiores B', sub:'Peito, costas, ombros e braços',
+        ex:[
+          {id:'supino-inclinado', n:'Supino Inclinado', eq:['halter'], aq:2, s:3, r:'10-12'},
+          {id:'remada-sentada-cabo', n:'Remada Sentada no Cabo', aq:1, s:3, r:'10-12'},
+          {id:'puxada-frontal', n:'Puxada Frontal Aberta', s:3, r:'10-12'},
+          {id:'remada-unilateral', n:'Remada Unilateral (por braço)', eq:['halter'], s:3, r:'10-12'},
+          {id:'elevacao-lateral', n:'Elevação Lateral', s:3, r:'12-15'},
+          {id:'crucifixo', n:'Crucifixo', eq:['halter'], s:3, r:'12-15'},
+          {id:'triceps-frances', n:'Tríceps Francês', eq:['halter'], s:3, r:'12-15'},
+          {id:'rosca-martelo', n:'Rosca Martelo', s:3, r:'12-15'},
+          {id:'abdominal-crunch', n:'Abdominal Crunch', s:3, r:'15', semKg:1}
+        ]
+      },
+      {
+        id:'4', cls:'b', curto:'Inf B', nome:'Inferiores B', sub:'Quadríceps, posteriores, glúteos e panturrilhas',
+        ex:[
+          {id:'leg-press', n:'Leg Press 45°', aq:2, s:3, r:'10-12'},
+          {id:'stiff', n:'Stiff', eq:['barra'], aq:1, s:3, r:'10-12'},
+          {id:'elevacao-pelvica', n:'Elevação Pélvica', eq:['barra'], s:3, r:'12-15'},
+          {id:'cadeira-extensora', n:'Cadeira Extensora', s:3, r:'12-15'},
+          {id:'mesa-flexora', n:'Mesa Flexora', s:3, r:'12-15'},
+          {id:'cadeira-adutora', n:'Cadeira Adutora', s:3, r:'12-15'},
+          {id:'panturrilha-em-pe', n:'Panturrilha em Pé', s:3, r:'15'},
+          {id:'prancha', n:'Prancha', s:3, r:'40s', semKg:1}
         ]
       }
     ]
@@ -2368,7 +2482,33 @@ function chaveSerie(plano, t, e, i){ return plano.key + 'atual.' + t.id + '.' + 
 /* Aquecimento mora ao lado das séries (`<exercício>.aq`), então o Finalizar o
    leva para o log pela mesma varredura de prefixo. Quem conta série precisa
    ignorar o sufixo `aq`. */
-function chaveAquec(plano, t, e){ return plano.key + 'atual.' + t.id + '.' + e.id + '.aq'; }
+function chaveAquec(plano, t, e, n){ return plano.key + 'atual.' + t.id + '.' + e.id + '.aq' + (n > 1 ? n : ''); }
+/* Quantas bolinhas de aquecimento o exercício tem. Plano com `aqPorEx` (o
+   Sup/Inf) só aquece onde o exercício diz, 1 ou 2 séries leves; nos outros
+   planos vale a regra de sempre: uma bolinha em todo exercício com carga.
+   A segunda guarda em `.aq2`, e a primeira segue em `.aq`, a chave de antes. */
+function aqQtd(plano, e){
+  if (plano.aqPorEx) return e.semKg ? 0 : (e.aq || 0);
+  return e.semKg ? 0 : 1;
+}
+/* Quantas séries leves a sessão registrou para o exercício (0, 1 ou 2). */
+/* Rótulos das séries leves feitas, para o histórico e o Copiar. No Sup/Inf, em
+   exercício com duas, AQL (1ª, leve) e AQM (2ª, média), como na tela; com uma,
+   só "aq". Nos outros planos fica o de sempre ("aq", ou "aq ×2"). */
+function aqRotulos(plano, ses, eid){
+  var c = ses.campos, a1 = c[eid + '.aq'] !== undefined, a2 = c[eid + '.aq2'] !== undefined;
+  if (!a1 && !a2) return [];
+  if (plano.aqPorEx){
+    var e = exDaSessao(plano, ses, eid);
+    if (e ? aqQtd(plano, e) > 1 : a2) return (a1 ? ['AQL'] : []).concat(a2 ? ['AQM'] : []);
+    return ['aq'];
+  }
+  var n = (a1 ? 1 : 0) + (a2 ? 1 : 0);
+  return [n > 1 ? 'aq ×' + n : 'aq'];
+}
+function aqFeitas(campos, eid){
+  return (campos[eid + '.aq'] !== undefined ? 1 : 0) + (campos[eid + '.aq2'] !== undefined ? 1 : 0);
+}
 /* A CARGA NÃO MORA NA SESSÃO, e por isso não está sob `atual.`. Ela é o valor
    corrente daquele exercício naquele treino: o Finalizar copia para o log e
    deixa o campo preenchido, porque voltar na quinta e reencontrar a barra vazia
@@ -2534,7 +2674,7 @@ function removerExtra(plano, t, id){
   var todas = chavesSincronizaveis(), ks;
   if (todas) ks = todas.filter(function(k){ return k.indexOf(pre) === 0; });
   else {
-    ks = [pre + 'aq'];
+    ks = [pre + 'aq', pre + 'aq2'];
     for (var i = 1; i <= (e ? e.s : 0); i++) ks.push(pre + i);
     ks = ks.filter(function(k){ return store.get(k) !== null; });
   }
@@ -2632,7 +2772,7 @@ function seriesDaSessao(ses){
   for (var c in ses.campos){
     if (c.indexOf('kg.') === 0 || c.indexOf('eq.') === 0) continue;
     if (c === 'meta' || c === 'sensacao' || c === 'obs') continue;
-    if (/\.aq$/.test(c)) continue;                /* aquecimento não é série */
+    if (/\.aq\d*$/.test(c)) continue;                /* aquecimento não é série */
     if (c.indexOf('.') > 0) n++;
   }
   return n;
@@ -2649,6 +2789,17 @@ function exercicosDoPlano(plano){
     });
   });
   return m;
+}
+
+/* Cor da sessão no histórico. O A/B e o PPL seguem com a regra de sempre (B é
+   azul, o resto é vermelho); plano com `clsPorTreino` usa a cor do treino. */
+function clsDoTreino(plano, id){
+  if (plano.clsPorTreino){
+    var cls = '';
+    (plano.treinos || []).forEach(function(t){ if (t.id === id) cls = t.cls; });
+    if (cls) return cls;
+  }
+  return id === 'B' ? 'b' : 'a';
 }
 
 function plural(n, um, varios){ return n + ' ' + (n === 1 ? um : varios); }
@@ -2716,7 +2867,7 @@ function renderHistorico(plano){
 
     html += '<ol class="hist">';
     lista.forEach(function(ses){
-      var cls = plano.leitura ? 'bk' : (ses.meta.treino === 'B' ? 'b' : 'a');
+      var cls = plano.leitura ? 'bk' : clsDoTreino(plano, ses.meta.treino);
       var selo = plano.leitura ? (ses.meta.versao || 'V?') : (ses.meta.treino || '?');
       html += '<li class="' + cls + '">' +
         '<a href="#historico/' + esc(ses.id) + '">' +
@@ -2772,7 +2923,7 @@ function renderSessao(plano, id){
 
   var exs = exercicosDoPlano(plano);
   var extras = extrasDaSessao(ses);
-  var cls = ses.meta.treino === 'B' ? 'b' : 'a';
+  var cls = clsDoTreino(plano, ses.meta.treino);
 
   var ordem = ordemDaSessao(plano, ses);
 
@@ -2793,7 +2944,7 @@ function renderSessao(plano, id){
     var kg = ses.campos['kg.' + eid];
     var reps = [], i = 1;
     while (ses.campos[eid + '.' + i] !== undefined){ reps.push(ses.campos[eid + '.' + i]); i++; }
-    var aqFeito = ses.campos[eid + '.aq'] !== undefined;
+    var aqFeito = aqFeitas(ses.campos, eid);
     if (!reps.length && kg === undefined && !aqFeito) return;
     html += '<li>' +
       '<div class="ex-top">' +
@@ -2807,7 +2958,7 @@ function renderSessao(plano, id){
         '<span class="ex-presc">' + (kg !== undefined && kg !== '' ? esc(kg) + ' kg' : '—') + '</span>' +
       '</div>' +
       (reps.length || aqFeito ? '<div class="hist-reps">' +
-        (aqFeito ? '<span class="hist-rep aq-rep">aq</span>' : '') +
+        aqRotulos(plano, ses, eid).map(function(r){ return '<span class="hist-rep aq-rep">' + r + '</span>'; }).join('') +
         reps.map(function(r, k){
           return '<span class="hist-rep"><small>' + (k + 1) + '</small>' + esc(r) + '</span>';
         }).join('') + '</div>' : '') +
@@ -2920,7 +3071,7 @@ function textoDaSessao(plano, ses){
     var e = exs[eid] || (x && x.n ? {id: eid, n: x.n, s: x.s || 3, r: x.r || ''} : null), reps = [], i = 1;
     while (ses.campos[eid + '.' + i] !== undefined){ reps.push(ses.campos[eid + '.' + i]); i++; }
     var kg = ses.campos['kg.' + eid];
-    var aqFeito = ses.campos[eid + '.aq'] !== undefined;
+    var aqFeito = aqFeitas(ses.campos, eid);
     if (!reps.length && kg === undefined && !aqFeito) return;
 
     var partes = [e ? e.n : eid];
@@ -2931,7 +3082,10 @@ function textoDaSessao(plano, ses){
     if (kg !== undefined && kg !== '') partes.push(kg + ' kg');
     /* Exercício sem repetição contável (prancha, cardio) guarda '1' em cada
        série marcada: listar "1/1/1" seria ruído. Conta quantas foram. */
-    if (aqFeito) partes.push('aquec.');
+    if (aqFeito){
+      var rots = aqRotulos(plano, ses, eid);
+      partes.push(rots.length && /^AQ[LM]$/.test(rots[0]) ? 'aquec. ' + rots.join('+') : 'aquec.');
+    }
     if (reps.length) partes.push(e && metaDe(e, 1) === '' ? plural(reps.length, 'série', 'séries') : reps.join('/'));
     linhas.push(partes.join(' · '));
   });
@@ -3022,10 +3176,52 @@ function exDaSessao(plano, ses, id){
   return achou;
 }
 
+/* Regra do Sup/Inf (`regraCarga:'folga'`), só dele. Decidida com o Felipe em
+   dezembro de 2026; o A/B e o PPL continuam na de duas sessões acima.
+   - Subir: na última sessão com esta carga, todas as séries prescritas feitas e
+     cada uma com FOLGA reps a mais que o topo da faixa (10-12 → 13 em todas).
+     Bateu o topo sem folga (3 × 12) não sobe: é o "ainda está no limite".
+   - Baixar: 3 sessões seguidas com esta carga em que o topo da faixa não foi
+     atingido em todas as séries e o total de repetições da última não passou o
+     da primeira (sem progresso). Leitura do texto do Felipe ("se não progredir
+     ou atingir a meta em 3 treinos"): atingir a meta é bom, então só baixa
+     quem não fez nem uma coisa nem outra.
+   O aumento em si (qual o próximo anilha) é com ele, fora da página.
+   A sequência é de sessões do mesmo treino, mesmo equipamento e a carga que
+   está no campo agora; sessão em que o exercício não foi feito não conta. */
+var FOLGA = 1;
+function sugestaoFolga(plano, t, e, kg, log){
+  var eq = eqEscolhido(plano, t, e), seq = [];
+  for (var i = 0; i < log.length && seq.length < 3; i++){
+    var ses = log[i], c = ses.campos;
+    if (ses.meta.treino !== t.id) continue;
+    if ((c['eq.' + e.id] || '') !== eq) continue;
+    var p = comVariante(exDaSessao(plano, ses, e.id), eq);
+    if (!p) continue;
+    var feitas = 0, total = 0, topo = true, folga = true;
+    for (var n = 1; n <= p.s; n++){
+      var v = c[e.id + '.' + n], f = faixaDe(repDe(p, n));
+      if (v === undefined || !f){ topo = false; folga = false; continue; }
+      feitas++;
+      total += +v;
+      if (+v < f.max) topo = false;
+      if (+v < f.max + FOLGA) folga = false;
+    }
+    if (!feitas) continue;
+    if (parseFloat(c['kg.' + e.id]) !== kg) break;       /* carga diferente quebra a sequência */
+    seq.push({topo:topo, folga:folga, total:total});
+  }
+  if (seq.length && seq[0].folga) return 'subir';
+  if (seq.length === 3 && !seq[0].topo && !seq[1].topo && !seq[2].topo &&
+      seq[0].total <= seq[2].total) return 'baixar';
+  return '';
+}
+
 function sugestaoCarga(plano, t, e, kgAtual, log){
   if (e.semKg || metaDe(e, 1) === '' || !log) return '';
   var kg = parseFloat(kgAtual);
   if (!(kg > 0)) return '';
+  if (plano.regraCarga === 'folga') return sugestaoFolga(plano, t, e, kg, log);
   var eq = eqEscolhido(plano, t, e);
   var juizos = [];
   for (var i = 0; i < log.length && juizos.length < 2; i++){
@@ -3063,13 +3259,65 @@ var ICON_SETA =
       'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
   '</svg>';
 
-function setaHtml(s){
+function setaHtml(s, plano){
   if (!s) return '';
+  var folga = plano && plano.regraCarga === 'folga';
   var txt = s === 'subir'
-    ? 'Sugestão: subir a carga. Topo da faixa em todas as séries nas 2 últimas sessões com esta carga.'
-    : 'Sugestão: baixar a carga. Abaixo da faixa nas 2 últimas sessões com esta carga.';
+    ? (folga ? 'Sugestão: subir a carga. Todas as séries acima do topo da faixa na última sessão com esta carga.'
+             : 'Sugestão: subir a carga. Topo da faixa em todas as séries nas 2 últimas sessões com esta carga.')
+    : (folga ? 'Sugestão: baixar a carga. Sem progresso e sem atingir a meta nas 3 últimas sessões com esta carga.'
+             : 'Sugestão: baixar a carga. Abaixo da faixa nas 2 últimas sessões com esta carga.');
   return '<span class="seta ' + (s === 'subir' ? 'sobe' : 'desce') + '" role="img" ' +
          'aria-label="' + txt + '" title="' + txt + '">' + ICON_SETA + '</span>';
+}
+
+/* ---------- Faixa de dia (`rotacao:1`) ----------
+   O Sup/Inf roda 1-2-3-4 e recomeça, sem dia fixo, então a página precisa dizer
+   qual é o da vez. O próximo é o seguinte ao da última sessão finalizada (o log
+   já guarda o treino de cada sessão e sincroniza, então celular e tablet
+   concordam). Sem histórico, ou sem poder ler o armazenamento, começa no 1.
+   O card mostrado segue esta prioridade: o que a pessoa tocou na faixa; o que
+   já tem série marcada (a rotação não pode pular no meio de uma sessão); o
+   próximo. A escolha manual vive em memória e some no Finalizar: depois de
+   fechar uma sessão a página volta a apontar o próximo. */
+var diaEscolhido = null;
+function treinoEmAndamento(plano){
+  var achou = null;
+  plano.treinos.forEach(function(t){
+    if (achou) return;
+    t.ex.forEach(function(e){
+      var i, n = aqQtd(plano, e);
+      for (i = 1; i <= e.s; i++) if (store.get(chaveSerie(plano, t, e, i)) !== null) achou = t;
+      for (i = 1; i <= n; i++) if (store.get(chaveAquec(plano, t, e, i)) !== null) achou = t;
+    });
+  });
+  return achou ? achou.id : '';
+}
+function ultimoEProximo(plano, log){
+  var ids = plano.treinos.map(function(t){ return t.id; });
+  var ult = log && log.length ? log[0].meta.treino : '';
+  var i = ids.indexOf(ult);
+  return {ultimo: i >= 0 ? ult : '', proximo: ids[i >= 0 ? (i + 1) % ids.length : 0]};
+}
+function diaAtual(plano, ant){
+  if (diaEscolhido && diaEscolhido.plano === plano.id){
+    for (var i = 0; i < plano.treinos.length; i++){
+      if (plano.treinos[i].id === diaEscolhido.treino) return diaEscolhido.treino;
+    }
+  }
+  return treinoEmAndamento(plano) || ant.proximo;
+}
+function diasHtml(plano, ant, atual){
+  var html = '<div class="dias" role="group" aria-label="Treino do dia">';
+  plano.treinos.forEach(function(t){
+    var tag = t.id === ant.proximo ? 'próximo' : t.id === ant.ultimo ? 'último' : '';
+    html += '<button class="dia ' + t.cls + (t.id === ant.proximo ? ' prox' : '') + '" type="button" ' +
+            'aria-pressed="' + (t.id === atual) + '" data-dia="' + t.id + '" ' +
+            'aria-label="Treino ' + t.id + ', ' + esc(t.nome) + (tag ? ' (' + tag + ')' : '') + '">' +
+            '<b>' + t.id + '</b><span class="dia-nome">' + t.curto + '</span>' +
+            '<span class="dia-tag">' + tag + '</span></button>';
+  });
+  return html + '</div>';
 }
 
 /* ---------- Treinos ---------- */
@@ -3093,7 +3341,14 @@ function render(){
   /* Lido uma vez por render, e não por exercício: a sugestão de carga de todos
      os exercícios sai do mesmo histórico. */
   var log = plano.key ? lerLog(plano) : null;
+  var dia = '';
+  if (plano.rotacao){
+    var ant = ultimoEProximo(plano, log);
+    dia = diaAtual(plano, ant);
+    html += diasHtml(plano, ant, dia);
+  }
   bloco.treinos.forEach(function(t){
+    if (plano.rotacao && t.id !== dia) return;     /* só o treino da vez */
     var soma = t.ex.reduce(function(a,e){ return a + e.s; }, 0);
     html += '<article class="treino ' + t.cls + '" data-t="' + t.id + '">' +
       '<div class="t-head">' +
@@ -3108,7 +3363,8 @@ function render(){
       /* Regra do treino inteiro, e não do primeiro exercício: fica acima da
          lista, que é onde ela é lida, em vez de pendurada num exercício que
          não tem nada de especial. */
-      '<p class="t-nota">Aquecimento localizado no primeiro exercício: 2 séries de 15 a 20 com carga moderada, antes das séries valendo.</p>' +
+      /* `notaTreino:''` desliga a nota (Sup/Inf); sem o campo vale o texto do A/B. */
+      (plano.notaTreino === '' ? '' : '<p class="t-nota">' + (plano.notaTreino || 'Aquecimento localizado no primeiro exercício: 2 séries de 15 a 20 com carga moderada, antes das séries valendo.') + '</p>') +
       '<ol class="ex">';
 
     exNaOrdem(plano, t).forEach(function(e){
@@ -3147,11 +3403,18 @@ function render(){
          no "exercício concluído": aquecimento não é série prescrita. Só em
          exercício com carga; cardio e abdominal sem carga não aquecem assim
          (o abdominal na máquina tem carga, e ganha a bolinha). */
-      if (!e.semKg){
-        var ka = chaveAquec(plano, t, e);
-        chips = '<button class="aq" type="button" aria-pressed="' + (store.get(ka) !== null) + '" ' +
-                'aria-label="Aquecimento de ' + e.n + '" data-k="' + esc(ka) + '">aq</button>' + chips;
+      var nAq = aqQtd(plano, e), aqs = '';
+      for (var q = 1; q <= nAq; q++){
+        var ka = chaveAquec(plano, t, e, q);
+        /* Com duas séries leves cada uma diz qual é (no Sup/Inf, AQL leve e AQM
+           médio); com uma, só "aq". O aria-label traz a carga e as reps. */
+        var dica = !plano.aqPorEx || nAq < 2 ? '' :
+          q === 1 ? ', carga bem baixa, 12 repetições fáceis' : ', carga intermediária, 6 repetições';
+        aqs += '<button class="aq" type="button" aria-pressed="' + (store.get(ka) !== null) + '" ' +
+               'aria-label="Aquecimento' + (nAq > 1 ? (plano.aqPorEx ? (q === 1 ? ' leve' : ' médio') : ' ' + q) : '') + ' de ' + e.n + dica + '" ' +
+               'data-k="' + esc(ka) + '">' + (nAq > 1 ? (plano.aqPorEx ? (q === 1 ? 'AQL' : 'AQM') : 'aq' + q) : 'aq') + '</button>';
       }
+      chips = aqs + chips;
       var kgKey = chaveKg(plano, t, e);
       var kgVal = store.get(kgKey) || '';
       var mid = midiaDe(e);
@@ -3190,7 +3453,7 @@ function render(){
         '<div class="ex-bottom">' +
           '<div class="sets">' + chips + '</div>' +
           (e.semKg ? '' :
-            '<div class="kgwrap">' + (e.extra ? '' : setaHtml(sugestaoCarga(plano, t, e, kgVal, log))) +
+            '<div class="kgwrap">' + (e.extra ? '' : setaHtml(sugestaoCarga(plano, t, e, kgVal, log), plano)) +
             '<label for="' + esc(kgKey) + '">KG</label>' +
             '<input class="kg" id="' + esc(kgKey) + '" type="text" inputmode="decimal" ' +
             'data-dec="1" autocomplete="off" ' +
@@ -3258,6 +3521,7 @@ function finalizar(plano, t){
     exDoCard(plano, t).forEach(function(e){
       for (var i = 1; i <= e.s; i++) achadas.push(pre + e.id + '.' + i);
       achadas.push(pre + e.id + '.aq');
+      achadas.push(pre + e.id + '.aq2');
     });
     achadas = achadas.filter(function(k){ return store.get(k) !== null; });
   }
@@ -3465,6 +3729,13 @@ document.addEventListener('click', function(ev){
     return;
   }
 
+  var diaBtn = ev.target.closest('[data-dia]');
+  if (diaBtn){
+    diaEscolhido = {plano: planoAtual().id, treino: diaBtn.dataset.dia};
+    render();
+    return;
+  }
+
   var aq = ev.target.closest('.aq');
   if (aq){
     if (aq.getAttribute('aria-pressed') === 'true') store.del(aq.dataset.k);
@@ -3512,7 +3783,7 @@ document.addEventListener('click', function(ev){
       'Finalizar treino ' + idT + '?',
       'As séries, as repetições, a sensação e as observações vão para o registro, e o card fica limpo para a próxima sessão. A carga continua preenchida.',
       'Sim, finalizar',
-      function(){ if (finalizar(pl, alvo)) render(); }
+      function(){ if (finalizar(pl, alvo)){ diaEscolhido = null; render(); } }
     );
     return;
   }
@@ -3782,7 +4053,7 @@ function atualizarSeta(campo){
   var velha = wrap.querySelector('.seta');
   if (velha) wrap.removeChild(velha);
   wrap.insertAdjacentHTML('afterbegin', setaHtml(sugestaoCarga(plano, t, e,
-    store.get(campo.dataset.campo) || '', plano.key ? lerLog(plano) : null)));
+    store.get(campo.dataset.campo) || '', plano.key ? lerLog(plano) : null), plano));
 }
 
 /* Tocar no campo de repetições ESVAZIA o campo, e o número que estava fica no
